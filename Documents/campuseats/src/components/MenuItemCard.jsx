@@ -21,7 +21,7 @@ function MenuItemCard({
         className="btn"
         onClick={() => onToggleFavourite(item.id)}
       >
-        {isFavourite ? '★ Remove favourite' : '☆ Add favourite'}
+        {isFavourite ? ' Remove favourite' : ' Add favourite'}
       </button>
 
       <button

@@ -1,10 +1,8 @@
+import { Link } from 'react-router'
 
-function VendorCard({ vendor, onSelect }) {
+function VendorCard({ vendor }) {
   return (
-    <button
-      className="card vendor-card"
-      onClick={onSelect}
-    >
+    <Link className="card vendor-card" to={`/vendor/${vendor.id}`}>
       <div className="thumb" aria-hidden="true">
         {vendor.name.charAt(0)}
       </div>
@@ -16,7 +14,7 @@ function VendorCard({ vendor, onSelect }) {
           {vendor.isOpen ? 'Open now' : 'Closed'}
         </span>
       </div>
-    </button>
+    </Link>
   )
 }
 
