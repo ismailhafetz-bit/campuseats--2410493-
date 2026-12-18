@@ -1,13 +1,9 @@
 import { CartContext } from './cart-context.js'
 import { useLocalStorage } from '../hooks/useLocalStorage.js'
-// addition/new code
 import { useAuth } from '../hooks/useAuth.js'
 
-// addition/new code
 function UserStore({ uid, children }) {
   const [cart, setCart] = useLocalStorage(`ce-cart-${uid}`, [])
-  const [orders, setOrders] = useLocalStorage(`ce-orders-${uid}`, [])
-  const [favourites, setFavourites] = useLocalStorage(`ce-favs-${uid}`, [])
 
   function addToCart(item) {
     setCart((currentCart) => {
@@ -39,29 +35,8 @@ function UserStore({ uid, children }) {
     )
   }
 
-  function placeOrder(details) {
-    const total = cart.reduce(
-      (sum, line) => sum + line.item.price * line.qty,
-      0
-    )
-
-    const order = {
-      ...details,
-      items: cart,
-      total,
-      id: Date.now(),
-    }
-
-    setOrders((currentOrders) => [order, ...currentOrders])
+  function clearCart() {
     setCart([])
-  }
-
-  function toggleFavourite(itemId) {
-    setFavourites((currentFavourites) =>
-      currentFavourites.includes(itemId)
-        ? currentFavourites.filter((id) => id !== itemId)
-        : [...currentFavourites, itemId]
-    )
   }
 
   const count = cart.reduce((sum, line) => sum + line.qty, 0)
@@ -74,15 +49,12 @@ function UserStore({ uid, children }) {
     <CartContext.Provider
       value={{
         cart,
-        orders,
         count,
         total,
         addToCart,
         changeQty,
         removeFromCart,
-        placeOrder,
-        favourites,
-        toggleFavourite,
+        clearCart,
       }}
     >
       {children}
@@ -91,24 +63,19 @@ function UserStore({ uid, children }) {
 }
 
 export function CartProvider({ children }) {
-  // addition/new code
   const { user } = useAuth()
 
-  // addition/new code
   if (!user) {
     return (
       <CartContext.Provider
         value={{
           cart: [],
-          orders: [],
           count: 0,
           total: 0,
           addToCart: () => {},
           changeQty: () => {},
           removeFromCart: () => {},
-          placeOrder: () => {},
-          favourites: [],
-          toggleFavourite: () => {},
+          clearCart: () => {},
         }}
       >
         {children}
@@ -116,7 +83,6 @@ export function CartProvider({ children }) {
     )
   }
 
-  // addition/new code
   return (
     <UserStore key={user.uid} uid={user.uid}>
       {children}

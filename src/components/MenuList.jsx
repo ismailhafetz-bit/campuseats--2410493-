@@ -1,16 +1,10 @@
-
 import MenuItemCard from './MenuItemCard.jsx'
 import { useCart } from '../hooks/useCart.js'
+import { useFavourites } from '../hooks/useFavourites.js'
 
 function MenuList({ items = [] }) {
-  const cartContext = useCart()
-
-  const addToCart = cartContext.addToCart
-  const toggleFavourite = cartContext.toggleFavourite
-
-  const favourites = Array.isArray(cartContext.favourites)
-    ? cartContext.favourites
-    : []
+  const { addToCart } = useCart()
+  const { favouriteIds, toggleFavourite } = useFavourites()
 
   const safeItems = Array.isArray(items) ? items : []
 
@@ -21,7 +15,7 @@ function MenuList({ items = [] }) {
   return (
     <div className="menu-grid">
       {safeItems.map((item) => {
-        const isFavourite = favourites.includes(item.id)
+        const isFavourite = favouriteIds.includes(item.id)
 
         return (
           <MenuItemCard

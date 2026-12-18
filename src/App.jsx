@@ -11,6 +11,7 @@ import OrdersPage from './pages/OrdersPage.jsx'
 import FavouritesPage from './pages/FavouritesPage.jsx'
 import LoginPage from './pages/Loginpage.jsx'
 import RegisterPage from './pages/RegisterPage.jsx'
+import SeedPage from './pages/SeedPage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
 
 function App() {
@@ -26,6 +27,7 @@ function App() {
               <Route path="favourites" element={<FavouritesPage />} />
               <Route path="login" element={<LoginPage />} />
               <Route path="register" element={<RegisterPage />} />
+              {import.meta.env.DEV && <Route path="seed" element={<SeedPage />} />}
 
               {/* Everything inside ProtectedRoute needs a signed-in user */}
               <Route element={<ProtectedRoute />}>

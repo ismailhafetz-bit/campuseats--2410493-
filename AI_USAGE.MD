@@ -445,3 +445,119 @@ Returned empty read-only defaults when no user is signed in.
 Updated `src/components/MenuItemCard.jsx` and `src/pages/FavouritesPage.jsx` to check `user` from `useAuth()` and display `<Link to="/login">Log in to save favourites</Link>` for guests.
 Reason for the changes: Each user gets completely isolated cart, order, and favourite data while guests see a clear prompt to sign in before saving favourites.
 
+
+**Week 6 – Cloud Firestore: CRUD and Real-Time Data**
+
+1. AI tool and reference material
+AI tool used: Gemini (Google).
+How it was used: Gemini was used to implement Cloud Firestore across CampusEats—guiding the `src/firebase.js` update, building the `src/services/` layer, wiring up live `onSnapshot` hooks and batch order writes, implementing order update/cancel actions, migrating the personal Favourite items feature to Firestore, debugging import and JSX file-extension errors, and drafting this usage record.
+Main reference: The Week 6 lab sheet (`W06_Lab_Sheet_v3`), walkthrough slides (`W06_Lab6_Walkthrough_Slides`), and lecture slides (`W06_Slides_Cloud_Firestore`) were used as the requirement reference, building directly on the existing Week 1–5 CampusEats project.
+External coding websites: No external coding websites were consulted for the Week 6 implementation recorded here.
+2. B1–B2 – Firestore Setup, Services Layer and Seeding
+Lab requirement
+Create a Firestore database in test mode (`asia-southeast1`), export `db = getFirestore(app)` from `src/firebase.js`, isolate all Firestore calls inside `src/services/`, and build a development-only `/seed` page that writes `public/api/vendors.json` into Firestore using a batch write.
+AI-recommended code / approach
+Gemini recommended adding `getFirestore(app)` to `src/firebase.js`, creating `src/services/vendors.js` with `subscribeToVendors`, `subscribeToVendor`, `subscribeToMenu` (listening to the `vendors/{vendorId}/menu` subcollection), and `seedDemoData` using `writeBatch(db)`.
+```js
+export async function seedDemoData(vendors) {
+  const batch = writeBatch(db)
+  for (const { menu, id, ...vendor } of vendors) {
+    batch.set(doc(db, 'vendors', id), vendor)
+    for (const { id: itemId, ...item } of menu) {
+      batch.set(doc(db, 'vendors', id, 'menu', itemId), item)
+    }
+  }
+  await batch.commit()
+}
+Code/approaches not used
+I did not import firebase/firestore directly inside React pages or components; all database reads and writes stay inside src/services/.
+I did not expose /seed in production; it is guarded by import.meta.env.DEV in App.jsx.
+Final changes made to meet the requirement
+Updated src/firebase.js to export db = getFirestore(app).
+Added src/services/vendors.js with subscribeToVendors, subscribeToVendor, subscribeToMenu, and seedDemoData.
+Added src/pages/SeedPage.jsx and the dev-only /seed route in src/App.jsx, then seeded vendors and each menu subcollection into Firestore.
+Reason for the changes: Keeping Firestore logic in a services layer keeps components simple and makes seeding repeatable and safe via a single atomic batch.
+3. B3 – Live Vendors and Menus (onSnapshot)
+Lab requirement
+Replace the Week 3 fetch('/api/vendors.json') call with live onSnapshot listeners inside useVendors and a new useVendor hook that cleans up both listeners on unmount.
+AI-recommended code / approach
+Gemini recommended returning unsubscribe from useEffect in useVendors.js and returning a single cleanup function that calls both stopVendor() and stopMenu() in useVendor.js.
+
+JavaScript
+useEffect(() => {
+  const stopVendor = subscribeToVendor(vendorId, setVendor, (err) => setError(err.message))
+  const stopMenu = subscribeToMenu(vendorId, setMenu, (err) => setError(err.message))
+  return () => {
+    stopVendor()
+    stopMenu()
+  }
+}, [vendorId])
+Code/approaches not used
+I did not keep one-off fetch() calls or getDoc() reads, because the lab requires live updates without refreshing the page.
+Final changes made to meet the requirement
+Updated src/hooks/useVendors.js to use subscribeToVendors.
+Added src/hooks/useVendor.js with combined listener cleanup.
+Updated src/pages/VendorPage.jsx to use useVendor(id) and attach vendorName to each menu item for the cart.
+Reason for the changes: Price or vendor edits in the Firestore console appear immediately on screen with no manual refresh and no leaked listeners.
+4. B4 – Place Orders (Batch) and Live Order Tracking
+Lab requirement
+Move placed orders out of localStorage into the top-level orders collection, writing one order per vendor in a single writeBatch with serverTimestamp(), clear the cart after success, and track the signed-in student's orders live with where('studentUid', '==', uid).
+AI-recommended code / approach
+Gemini recommended grouping cart lines by vendorId with a Map inside src/services/orders.js, committing all vendor orders in one writeBatch, sorting orders newest-first in JavaScript (avoiding a composite index), and using a 'just now' fallback while serverTimestamp() is temporarily null.
+
+JavaScript
+const q = query(collection(db, 'orders'), where('studentUid', '==', uid))
+Code/approaches not used
+I did not keep orders or placeOrder in CartProvider.jsx, and I did not call setOrders after placing an order because onSnapshot updates the list automatically.
+I did not combine where('studentUid', '==', uid) with orderBy('createdAt', 'desc') in the Firestore query so a composite index is not required.
+Final changes made to meet the requirement
+Added src/services/orders.js with placeOrders and subscribeToMyOrders.
+Added src/hooks/useMyOrders.js and src/components/OrderStatus.jsx with the step indicator CSS in src/index.css.
+Removed orders and placeOrder from src/context/CartProvider.jsx and added clearCart().
+Updated src/pages/CartPage.jsx and src/components/CheckoutForm.jsx (prefilling defaultName), and updated src/pages/OrdersPage.jsx to render live orders.
+Reason for the changes: Multi-vendor checkouts are saved atomically in the cloud and order status changes appear live across devices.
+5. B5 – Change or Cancel an Order (Update and Delete)
+Lab requirement
+Allow students to change the pickup time (updateDoc) or cancel an order (deleteDoc) only while its status is 'Received', without manually mutating React state.
+AI-recommended code / approach
+Gemini recommended adding changePickupTime and cancelOrder to src/services/orders.js and creating src/components/OrderActions.jsx with pickup time validation (07:00–22:00), window.confirm before deleting, and conditional rendering in OrdersPage.jsx.
+
+JavaScript
+export function changePickupTime(orderId, pickupTime) {
+  return updateDoc(doc(db, 'orders', orderId), { pickupTime })
+}
+
+export function cancelOrder(orderId) {
+  return deleteDoc(doc(db, 'orders', orderId))
+}
+Code/approaches not used
+I did not call setOrders(...) after updating or deleting, because the live onSnapshot listener from B4 handles reflecting the change on screen.
+Final changes made to meet the requirement
+Updated src/services/orders.js with updateDoc and deleteDoc.
+Added src/components/OrderActions.jsx and its CSS in src/index.css.
+Updated src/pages/OrdersPage.jsx to render {order.status === 'Received' && <OrderActions order={order} />}.
+Reason for the changes: Students can adjust or cancel pending orders cleanly while the UI stays in sync with Firestore.
+6. B6 – Personal Feature: Favourite Items in Firestore (matriculation number last digit: 3)
+Lab requirement
+For the personal feature selected by the last digit 3, Week 6 requires favourites to be stored in favourites/{uid} in Firestore using setDoc(..., { merge: true }) with arrayUnion / arrayRemove, read live with onSnapshot, and kept in sync across browsers.
+AI-recommended code / approach
+Gemini recommended creating src/services/favourites.js for Firestore operations and src/hooks/useFavourites.js for live subscription and toggling, then updating MenuList.jsx and FavouritesPage.jsx to use useFavourites() instead of useCart().
+
+JavaScript
+export function addFavourite(uid, itemId) {
+  return setDoc(
+    doc(db, 'favourites', uid),
+    { itemIds: arrayUnion(itemId) },
+    { merge: true },
+  )
+}
+Code/approaches not used
+I did not keep favourites or toggleFavourite inside CartProvider.jsx / localStorage, and I did not assume vendor.menu still exists on the vendor document in FavouritesPage.jsx—menus are subscribed to from the menu subcollection.
+Final changes made to meet the requirement
+Added src/services/favourites.js and src/hooks/useFavourites.js.
+Updated src/components/MenuList.jsx and src/pages/FavouritesPage.jsx to read live favourites from Firestore.
+Cleaned up src/context/cart-context.js and src/context/CartProvider.jsx to remove leftover orders, placeOrder, and favourites state.
+Reason for the changes: Favourites are now stored in the cloud per user and update live across browser sessions.
+7. One thing that went wrong and how I fixed it
+While wiring up Week 6, Vite threw two errors: Failed to resolve import "../hooks/useFavourites.js" from "src/components/MenuList.jsx" because useFavourites.js had been placed inside src/services/ instead of src/hooks/, and [PARSE_ERROR] Unexpected JSX expression in src/context/cart-context.js because CartProvider JSX had been pasted into the .js context file. I fixed them by moving useFavourites.js to src/hooks/useFavourites.js, keeping only createContext(null) inside src/context/cart-context.js, and moving the CartProvider component back into src/context/CartProvider.jsx.
+
