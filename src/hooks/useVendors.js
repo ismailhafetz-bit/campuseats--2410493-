@@ -5,8 +5,11 @@ export function useVendors() {
   const [vendors, setVendors] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
+    setLoading(true)
+    setError(null)
     const unsubscribe = subscribeToVendors(
       (data) => {
         setVendors(data)
@@ -18,9 +21,8 @@ export function useVendors() {
         setLoading(false)
       }
     )
-
     return unsubscribe
-  }, [])
+  }, [reloadKey])
 
-  return { vendors, loading, error }
+  return { vendors, loading, error, reload: () => setReloadKey((k) => k + 1) }
 }

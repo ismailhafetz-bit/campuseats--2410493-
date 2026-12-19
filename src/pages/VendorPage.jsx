@@ -8,7 +8,7 @@ function VendorPage() {
   const { vendor, menu, loading, error } = useVendor(id)
 
   if (loading) return <Loading />
-  if (error) return <ErrorMessage message={error} />
+  if (error) return <ErrorMessage message={error} onRetry={() => window.location.reload()} />
 
   if (!vendor) {
     return (
