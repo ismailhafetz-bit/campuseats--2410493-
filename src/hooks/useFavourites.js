@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { subscribeToFavourites, addFavourite, removeFavourite } from '../services/favourites.js'
+import { toggleFavouriteIds } from '../features.js'
 import { useAuth } from './useAuth.js'
 
 export function useFavourites() {
@@ -18,14 +19,15 @@ export function useFavourites() {
     return unsubscribe
   }, [user])
 
-  async function toggleFavourite(itemId) {
+  const toggleFavourite = useCallback(async (itemId) => {
     if (!user) return
-    if (favouriteIds.includes(itemId)) {
-      await removeFavourite(user.uid, itemId)
-    } else {
+    const nextIds = toggleFavouriteIds(favouriteIds, itemId)
+    if (nextIds.includes(itemId)) {
       await addFavourite(user.uid, itemId)
+    } else {
+      await removeFavourite(user.uid, itemId)
     }
-  }
+  }, [user, favouriteIds])
 
   return {
     favouriteIds: user ? favouriteIds : [],
