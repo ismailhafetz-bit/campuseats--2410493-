@@ -6,10 +6,7 @@ export function useAllMenus(vendors, enabled = true) {
   const [error, setError] = useState(null)
 
   useEffect(() => {
-    if (!enabled || vendors.length === 0) {
-      setMenusByVendor({})
-      return
-    }
+    if (!enabled || vendors.length === 0) return
 
     const unsubscribes = vendors.map((vendor) =>
       subscribeToMenu(
@@ -27,5 +24,5 @@ export function useAllMenus(vendors, enabled = true) {
     return () => unsubscribes.forEach((unsub) => unsub())
   }, [enabled, vendors])
 
-  return { menusByVendor, error }
+  return { menusByVendor: enabled ? menusByVendor : {}, error }
 }

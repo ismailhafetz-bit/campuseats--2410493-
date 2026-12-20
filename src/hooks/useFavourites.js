@@ -9,11 +9,7 @@ export function useFavourites() {
   const [error, setError] = useState(null)
 
   useEffect(() => {
-    if (!user) {
-      setFavouriteIds([])
-      setLoading(false)
-      return
-    }
+    if (!user) return
     const unsubscribe = subscribeToFavourites(
       user.uid,
       (data) => { setFavouriteIds(data); setLoading(false) },
@@ -31,5 +27,10 @@ export function useFavourites() {
     }
   }
 
-  return { favouriteIds, loading, error, toggleFavourite }
+  return {
+    favouriteIds: user ? favouriteIds : [],
+    loading: user ? loading : false,
+    error,
+    toggleFavourite,
+  }
 }

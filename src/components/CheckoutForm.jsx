@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 const MAHALLAHS = [
   'Ali', 'Aminah', 'Faruq', 'Asiah',
@@ -18,12 +18,6 @@ function validate(values) {
 function CheckoutForm({ defaultName = '', onPlaceOrder }) {
   const [values, setValues] = useState({ name: defaultName, mahallah: '', pickupTime: '' })
   const [errors, setErrors] = useState({})
-
-  useEffect(() => {
-    if (defaultName) {
-      setValues((prev) => (prev.name ? prev : { ...prev, name: defaultName }))
-    }
-  }, [defaultName])
 
   function handleChange(event) {
     const { name, value } = event.target
