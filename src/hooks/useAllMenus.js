@@ -14,7 +14,7 @@ export function useAllMenus(vendors, enabled = true) {
         (items) => {
           setMenusByVendor((prev) => ({
             ...prev,
-            [vendor.id]: items.map((item) => ({ ...item, vendorName: vendor.name })),
+            [vendor.id]: items.map((item) => ({ ...item, vendorName: vendor.name, vendorOwnerUid: vendor.ownerUid ?? null })),
           }))
         },
         (err) => setError(err.message)
