@@ -1,3 +1,4 @@
+import { useCallback, useMemo } from 'react'
 import { CartContext } from './cart-context.js'
 import { useLocalStorage } from '../hooks/useLocalStorage.js'
 import { useAuth } from '../hooks/useAuth.js'
@@ -5,7 +6,7 @@ import { useAuth } from '../hooks/useAuth.js'
 function UserStore({ uid, children }) {
   const [cart, setCart] = useLocalStorage(`ce-cart-${uid}`, [])
 
-  function addToCart(item) {
+  const addToCart = useCallback((item) => {
     setCart((currentCart) => {
       const existingLine = currentCart.find((line) => line.item.id === item.id)
 
@@ -17,9 +18,9 @@ function UserStore({ uid, children }) {
 
       return [...currentCart, { item, qty: 1 }]
     })
-  }
+  }, [setCart])
 
-  function changeQty(itemId, delta) {
+  const changeQty = useCallback((itemId, delta) => {
     setCart((currentCart) =>
       currentCart
         .map((line) =>
@@ -27,36 +28,29 @@ function UserStore({ uid, children }) {
         )
         .filter((line) => line.qty > 0)
     )
-  }
+  }, [setCart])
 
-  function removeFromCart(itemId) {
+  const removeFromCart = useCallback((itemId) => {
     setCart((currentCart) =>
       currentCart.filter((line) => line.item.id !== itemId)
     )
-  }
+  }, [setCart])
 
-  function clearCart() {
+  const clearCart = useCallback(() => {
     setCart([])
-  }
+  }, [setCart])
 
-  const count = cart.reduce((sum, line) => sum + line.qty, 0)
-  const total = cart.reduce(
-    (sum, line) => sum + line.item.price * line.qty,
-    0
-  )
+  const value = useMemo(() => {
+    const count = cart.reduce((sum, line) => sum + line.qty, 0)
+    const total = cart.reduce(
+      (sum, line) => sum + line.item.price * line.qty,
+      0
+    )
+    return { cart, count, total, addToCart, changeQty, removeFromCart, clearCart }
+  }, [cart, addToCart, changeQty, removeFromCart, clearCart])
 
   return (
-    <CartContext.Provider
-      value={{
-        cart,
-        count,
-        total,
-        addToCart,
-        changeQty,
-        removeFromCart,
-        clearCart,
-      }}
-    >
+    <CartContext.Provider value={value}>
       {children}
     </CartContext.Provider>
   )
