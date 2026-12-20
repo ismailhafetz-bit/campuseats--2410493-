@@ -11,10 +11,16 @@ export function useVendors() {
     setLoading(true)
     setError(null)
     const unsubscribe = subscribeToVendors(
-      (data) => { setVendors(data); setLoading(false) },
-      (err) => { setError(err.message); setLoading(false) },
+      (data) => {
+        setVendors(data)
+        setLoading(false)
+      },
+      (err) => {
+        setError(err.message)
+        setLoading(false)
+      }
     )
-    return unsubscribe // stop listening when the component unmounts
+    return unsubscribe
   }, [reloadKey])
 
   return { vendors, loading, error, reload: () => setReloadKey((k) => k + 1) }
