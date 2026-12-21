@@ -9,6 +9,7 @@ const linkAsButton = {
   marginTop: '0.5rem',
   textAlign: 'center',
   textDecoration: 'none',
+  color: '#fff', // .container a would otherwise make the text green
 }
 
 // Shown to guests only: both links bring them back to this page after login.
