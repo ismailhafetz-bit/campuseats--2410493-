@@ -40,3 +40,25 @@ My rules also give favourites/{uid} read and write access to that user only. Thi
 ## Question 3: Why hiding buttons is not enough
 
 Hiding the vendor buttons in React only changes what the page shows. Anyone can open DevTools with F12 and call `updateDoc` straight from the browser console, using the same Firebase connection as the app. The browser can never be fully trusted, because the user controls it. What actually stops a student is the Firestore Security Rule on the menu path, which Google checks on the server for every request. The menu write rule only allows an admin or the shop's owner, so a student's `updateDoc` on a menu price returns `permission-denied`. I proved this in the Rules Playground, where a student update on a menu item was denied. `RoleRoute` only keeps the interface tidy and is not real security.
+
+# Week 8
+
+## Question 1: My tests
+
+I wrote 11 tests with Vitest and React Testing Library, and all of them pass. These are four of them:
+
+- **Reports every missing field** (`validateCheckout`): checks that an empty form gives errors for name, mahallah and pickup time. It would catch a field that is no longer checked.
+- **Rejects a pickup time outside opening hours** (`validateCheckout`): checks that 23:15 is refused. It would catch a broken time range.
+- **Disables the button when the item is sold out** (`MenuItemCard`): checks the Sold out button is disabled. It would catch students adding sold-out items.
+- **Goes back to the start when toggled twice** (Favourites): checks that adding then removing a favourite gives the same list. It would catch a favourite that can never be removed.
+
+## Question 2: My deployment
+
+I deployed CampusEats to Firebase Hosting. First I ran `npm run test:run` to check that all the tests passed. Then I installed the Firebase tools with `npm install -g firebase-tools`, logged in with `firebase login`, and ran `firebase init hosting`. In `init` I chose my existing project, set the public directory to `dist`, answered Yes to single-page app and No to GitHub. Then I ran `npm run deploy`, which builds the app and uploads it with my `firestore.rules`. My live URL is https://campuseats--2410493.web.app. One problem I hit was that PowerShell said `firebase` was not recognized, because the Firebase tools were not installed yet, so I fixed it by running `npm install -g firebase-tools` and opening a new terminal. After deploying, I opened `/vendor/2410493-jazz-coffee` directly in a new tab and it loaded the shop's menu, which shows the rewrite in `firebase.json` is working.
+
+## Question 3: One thing I would change
+
+- **What I would change:** I would fix the lint errors in `useSubscription.js` and `useVendors.js`, where state is set directly inside an effect.
+- **Why I would change it:** Setting state in the effect body causes an extra render, and ESLint reports it as an error.
+- **Impact:** The app would have fewer wasted renders and a clean lint run.
+
